@@ -9,12 +9,53 @@ let mapScale = 1;
 let mapOffsetX = 0, mapOffsetY = 0;
 let isDragging = false, dragStartX = 0, dragStartY = 0;
 
+// ===== 认证相关 =====
+// Token通过HttpOnly Cookie管理，无需JS存储
+let currentUser = null;
+
 // ===== 工具函数 =====
 async function api(path, method = 'GET', body = null) {
-    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    const opts = { 
+        method, 
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'  // 发送Cookie
+    };
+    
     if (body) opts.body = JSON.stringify(body);
-    const res = await fetch(API + path, opts);
-    return res.json();
+    
+    try {
+        const res = await fetch(API + path, opts);
+        
+        // 处理401错误 - 重定向到登录页
+        if (res.status === 401) {
+            window.location.href = '/login';
+            return { success: false, error: 'Unauthorized' };
+        }
+        
+        return res.json();
+    } catch (e) {
+        console.error('API Error:', e);
+        return { success: false, error: e.message };
+    }
+}
+
+// 退出登录
+async function logout() {
+    try {
+        await fetch(API + '/auth/logout', { 
+            method: 'POST',
+            credentials: 'include'
+        });
+    } catch (e) {}
+    window.location.href = '/login';
+}
+
+// 显示用户信息
+function showUserInfo() {
+    const userEl = document.getElementById('hud-user');
+    if (userEl && currentUser) {
+        userEl.textContent = currentUser;
+    }
 }
 
 function $(sel) { return document.querySelector(sel); }
@@ -840,13 +881,32 @@ async function saveAllEdits() {
 
 // ===== 初始化 =====
 (async function init() {
-    // 检查是否有正在运行的游戏
+    // 绑定退出登录按钮
+    const logoutBtn = document.getElementById('btn-logout');
+    if (logoutBtn) logoutBtn.onclick = logout;
+    
+    // 验证登录状态
+    try {
+        const user = await api('/auth/me');
+        if (user.username) {
+            currentUser = user.username;
+            showUserInfo();
+            await initAfterLogin();
+        } else {
+            window.location.href = '/login';
+        }
+    } catch (e) {
+        window.location.href = '/login';
+    }
+})();
+
+// 登录后初始化
+async function initAfterLogin() {
     const state = await api('/game/state');
     if (state.running) {
-        // 恢复游戏
         selectedFactionId = state.player_faction?.id || 1;
-        $('#start-screen').classList.remove('active');
-        $('#game-screen').classList.add('active');
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
         await loadGameState();
         initMap();
     } else {
@@ -854,7 +914,7 @@ async function saveAllEdits() {
         await api('/game/new', 'POST', { faction_id: 1 });
         await initStartScreen();
     }
-})();
+}
 
 // ===== 编辑模式事件绑定 =====
 function bindEditPanelEvents() {

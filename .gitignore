@@ -4,3 +4,7 @@ __pycache__
 .vscode
 *.pyc
 data/Cities_20*.json
+
+# 环境变量配置 (包含敏感信息)
+.env
+!.env.example
