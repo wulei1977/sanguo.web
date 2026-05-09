@@ -613,8 +613,8 @@ function drawMap() {
     ctx.scale(mapScale, mapScale);
 
     // 背景图片（放大50%使城池落在国境内）
-    const bgW = MAP_W * CELL * 1.5;
-    const bgH = MAP_H * CELL * 1.5;
+    const bgW = MAP_W * CELL * 1.2;
+    const bgH = MAP_H * CELL * 1.2;
     const bgOffsetX = (MAP_W * CELL - bgW) / 2;
     const bgOffsetY = (MAP_H * CELL - bgH) / 2;
     if (mapBackgroundImg) {

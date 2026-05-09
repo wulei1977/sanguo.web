@@ -1,0 +1,6 @@
+*.tar
+__pycache__
+.venv
+.vscode
+*.pyc
+data/Cities_20*.json
